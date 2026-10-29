@@ -1,0 +1,24 @@
+{
+  "question": "Is immunotherapy good?",
+  "verdict": "unclear",
+  "plan": {
+    "organism": null,
+    "tissue": null,
+    "groups": null,
+    "data_type": "RNA-seq",
+    "measurement": null,
+    "clear": false,
+    "clarifying_question": "Which immunotherapy, organism, tissue, and comparison groups should be analyzed?"
+  },
+  "candidates_checked": [],
+  "chosen_dataset": null,
+  "problems": [
+    "the model marked the question as unclear",
+    "the question does not name two groups to compare",
+    "the question does not say what to measure"
+  ],
+  "clarifying_question": "Which immunotherapy, organism, tissue, and comparison groups should be analyzed?",
+  "missing": null,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "check_version": "v5 (2026-10-28)"
+}

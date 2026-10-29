@@ -1,0 +1,55 @@
+{
+  "question": "Do melanoma patients who respond to anti-PD-1 therapy differ from non-responders in gene expression before treatment?",
+  "verdict": "answerable",
+  "plan": {
+    "organism": "Homo sapiens",
+    "tissue": "melanoma",
+    "groups": [
+      "responders to anti-PD-1 therapy",
+      "non-responders"
+    ],
+    "data_type": "RNA-seq",
+    "measurement": "gene expression",
+    "clear": true,
+    "clarifying_question": null
+  },
+  "candidates_checked": [
+    {
+      "accession": "GSE309002",
+      "passed": false,
+      "reason": "data type is 'Methylation profiling by genome tiling array'"
+    },
+    {
+      "accession": "GSE91061",
+      "passed": true,
+      "attempts": 1,
+      "reason": "groups: {'Non-responder': 39, 'Responder': 10}"
+    }
+  ],
+  "chosen_dataset": "GSE91061",
+  "choices": {
+    "group_field": "response",
+    "filters": {
+      "visit (pre or on treatment)": "Pre"
+    },
+    "mapping": {
+      "PRCR": "Responder",
+      "PD": "Non-responder",
+      "SD": "Non-responder",
+      "UNK": "exclude"
+    },
+    "paired": false,
+    "notes": "SD is grouped with PD as non-responders. Since only 'Pre' samples are kept, each patient provides only one sample, making the comparison unpaired."
+  },
+  "pairing": {
+    "shared_patients": 0,
+    "duplicate_patients": {}
+  },
+  "group_sizes": {
+    "Non-responder": 39,
+    "Responder": 10
+  },
+  "missing": null,
+  "model": "google/gemma-4-31B-it-qat-w4a16-ct",
+  "check_version": "v5 (2026-10-28)"
+}

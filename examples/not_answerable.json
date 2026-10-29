@@ -1,0 +1,32 @@
+{
+  "question": "How does heat shock change gene expression in mouse T cells?",
+  "verdict": "not_answerable",
+  "plan": {
+    "organism": "Mus musculus",
+    "tissue": "T cells",
+    "groups": [
+      "heat shock",
+      "untreated control"
+    ],
+    "data_type": "RNA-seq",
+    "measurement": "gene expression",
+    "clear": true,
+    "clarifying_question": null
+  },
+  "candidates_checked": [
+    {
+      "accession": "GSE91061",
+      "passed": false,
+      "reason": "expected Mus musculus, found 'Homo sapiens'"
+    },
+    {
+      "accession": "GSE309002",
+      "passed": false,
+      "reason": "data type is 'Methylation profiling by genome tiling array'; expected Mus musculus, found 'Homo sapiens'"
+    }
+  ],
+  "chosen_dataset": null,
+  "missing": "Public RNA-seq data from Mus musculus (T cells), comparing heat shock vs. untreated control, with at least 3 samples per group.",
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "check_version": "v5 (2026-10-28)"
+}
