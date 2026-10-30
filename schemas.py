@@ -64,7 +64,8 @@ class AnswerabilityResult(BaseModel):
     chosen_dataset: str | None = None
     choices: Choices | None = None                 # answerable only
     pairing: Pairing | None = None                 # answerable only
-    group_sizes: dict[str, int] | None = None      # answerable only
+    group_sizes: dict[str, int] | None = None 
+    patient_counts: dict[str, int] | None = None   # answerable only
     missing: str | None = None                     # not_answerable only
     problems: list[str] | None = None              # unclear only
     clarifying_question: str | None = None         # unclear only

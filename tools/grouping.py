@@ -144,10 +144,23 @@ def check_grouping(samples, proposal, min_per_group=MIN_PER_GROUP):
     duplicates = {name: sorted(p for p, c in Counter(ps).items() if c > 1)
                   for name, ps in group_patients.items()}
 
+    # 7. Patients per group: several samples from one patient are not independent,
+    #    so the minimum group size applies to PATIENTS, not samples.
+    #    (Samples without a patient ID count as one patient each.)
+    patient_counts = {
+        name: len(set(group_patients[name])) + (len(members) - len(group_patients[name]))
+        for name, members in groups.items()
+    }
+    for name, n in patient_counts.items():
+        if len(groups[name]) >= min_per_group and n < min_per_group:
+            problems.append(f"Group '{name}' has {len(groups[name])} samples "
+                            f"but only {n} patients")
+
     return {
         "passed": not problems,
         "problems": problems,
         "group_sizes": {name: len(m) for name, m in groups.items()},
+        "patient_counts": patient_counts,
         "n_filtered_out": len(samples) - len(kept),
         "n_excluded": len(excluded),
         "paired": actually_paired,

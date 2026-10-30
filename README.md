@@ -86,3 +86,5 @@ The result is saved in `results/`.
 | Version | Date | Change |
 | --- | --- | --- |
 | v5 | 2026-10-28 | First shared copy: plan, unclear check, dataset checks, grouping with self-correction, pairing |
+
+     | v6 | 2026-10-29 | Patients counted per group (`patient_counts`); minimum group size applies to patients |

@@ -28,6 +28,10 @@ Version 5:
   - Pairing: the grouping step now sees patient IDs, answers "paired": true/false,
     and code checks it. The result reports shared and duplicate patients.
 
+Version 6:
+  - Patients per group are counted ("patient_counts"); the minimum group size
+    applies to patients, because several samples from one patient are not independent.
+
 The candidate datasets are still given by hand; a search step comes later.
 The result follows the format drafted for Sanem (shared/schemas.py).
 """
@@ -154,7 +158,8 @@ def check_answerability(question, candidates, model=DEFAULT_MODEL):
         # 3. Found a usable dataset
         checked.append({"accession": accession, "passed": True,
                         "attempts": attempt,
-                        "reason": f"groups: {grouping['group_sizes']}"})
+                        "reason": f"samples: {grouping['group_sizes']}, "
+                                  f"patients: {grouping['patient_counts']}"})
         return {"question": question, "verdict": "answerable", "plan": plan,
                 "candidates_checked": checked, "chosen_dataset": accession,
                 "choices": {
@@ -169,6 +174,7 @@ def check_answerability(question, candidates, model=DEFAULT_MODEL):
                     "duplicate_patients": grouping["duplicate_patients"],
                 },
                 "group_sizes": grouping["group_sizes"],
+                "patient_counts": grouping["patient_counts"],
                 "missing": None}
 
     # No candidate worked: say what WOULD be needed (reasons stay in "checked")
