@@ -103,8 +103,7 @@ def describe_needed(plan):
     groups = plan.get("groups") or []
     if len(groups) == 2 and all(groups):
         text += f", comparing {groups[0]} vs. {groups[1]}"
-    return text + f", with at least {MIN_PER_GROUP} samples per group."
-
+    return text + f", with at least {MIN_PER_GROUP} independent replicates (e.g. patients or animals) per group."
 
 def check_answerability(question, candidates, model=DEFAULT_MODEL):
     """Try the candidate datasets one by one; stop at the first usable one."""
