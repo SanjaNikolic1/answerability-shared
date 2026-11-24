@@ -28,15 +28,21 @@ Answer with JSON only, in this format:
   "mapping": {"<value>": "<group name, or exclude>"},
   "reasons": {"<value or field>": "<short reason>"},
   "paired": true or false,
-  "notes": "<anything a human should double-check>"
+  "notes": "<anything a human should double-check>",
+  "uncertain": [{"value": "<a value from mapping>", "reason": "<one sentence>"}]
+
 }
 Rules:
 - Decide for EVERY value of group_field: one of the two groups, or "exclude".
 - Use filters to keep only comparable samples (e.g. one timepoint), or {} if not needed.
 - Use exactly two group names.
 - Set "paired" to true if the same patients end up in both groups (use the
-  pairing info), otherwise false."""
+  pairing info), otherwise false.
+-List in "uncertain" every value whose group assignment is a judgement call
+ (e.g. stable disease, unknown, mixed response). Use the value exactly as it
+ appears in "mapping". Use an empty list if there is nothing uncertain.
 
+"""
 
 def _extract_json(text):
     """Take the JSON object out of the model's answer (ignores extra text)."""
@@ -69,6 +75,7 @@ def propose_grouping(question, samples, model=DEFAULT_MODEL, feedback=None):
         messages=[{"role": "system", "content": SYSTEM_PROMPT},
                   {"role": "user", "content": user_msg}],
         temperature=0,  # as repeatable as possible
+        timeout=180,
     )
     text = response.choices[0].message.content or ""
     try:
@@ -144,15 +151,18 @@ def check_grouping(samples, proposal, min_per_group=MIN_PER_GROUP):
     duplicates = {name: sorted(p for p, c in Counter(ps).items() if c > 1)
                   for name, ps in group_patients.items()}
 
-    # 7. Patients per group: several samples from one patient are not independent,
-    #    so the minimum group size applies to PATIENTS, not samples.
-    #    (Samples without a patient ID count as one patient each.)
+    # 7. Patients per group. Several samples from one patient are not
+    #    independent, so the minimum applies to PATIENTS, not samples.
+    #    If samples have no patient ID, the number of patients is unknown:
+    #    report that instead of guessing (None = unknown).
+    missing_ids = {name: len(members) - len(group_patients[name])
+                   for name, members in groups.items()}
     patient_counts = {
-        name: len(set(group_patients[name])) + (len(members) - len(group_patients[name]))
-        for name, members in groups.items()
+        name: len(set(group_patients[name])) if missing_ids[name] == 0 else None
+        for name in groups
     }
     for name, n in patient_counts.items():
-        if len(groups[name]) >= min_per_group and n < min_per_group:
+        if n is not None and len(groups[name]) >= min_per_group and n < min_per_group:
             problems.append(f"Group '{name}' has {len(groups[name])} samples "
                             f"but only {n} patients")
 
@@ -161,6 +171,7 @@ def check_grouping(samples, proposal, min_per_group=MIN_PER_GROUP):
         "problems": problems,
         "group_sizes": {name: len(m) for name, m in groups.items()},
         "patient_counts": patient_counts,
+        "samples_with_missing_patient_id": {k: v for k, v in missing_ids.items() if v > 0},
         "n_filtered_out": len(samples) - len(kept),
         "n_excluded": len(excluded),
         "paired": actually_paired,

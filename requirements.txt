@@ -3,3 +3,4 @@ python-dotenv
 pydantic
 biopython
 GEOparse
+six

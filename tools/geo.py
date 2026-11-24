@@ -10,7 +10,7 @@ from Bio import Entrez
 from dotenv import load_dotenv
 
 load_dotenv()
-Entrez.email = os.getenv("NCBI_EMAIL")  # NCBI requires an email address
+Entrez.email = os.getenv("NCBI_EMAIL")   # NCBI requires an email address
 
 
 def get_geo_summary(accession):
