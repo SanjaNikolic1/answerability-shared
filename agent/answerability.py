@@ -57,6 +57,14 @@ Version 10:
   - Study definition: the linked paper's group definition is used by default
     (LLM reads the paper, code checks the quote); labels the paper leaves
     unclear keep the agent's choice and get a warning.
+
+Version 11:
+  - Timing check (tools/timing.py): were the samples taken at the time point the
+    question asks about (before / during / after treatment)? Reads the question,
+    the sample metadata and the paper's timing sentences. Rejects a dataset only
+    when code confirms the mismatch; warnings go into "warnings". If the time point
+    was only interpreted from the question (e.g. "untreated"), the result contains
+    a question for the user in "confirm_questions".
 The result follows the format drafted for Sanem (shared/schemas.py).
 """
 
@@ -71,8 +79,9 @@ from tools.shortlist import shortlist
 from tools.suitability import check_suitability
 from tools.treatment import check_treatment
 from tools.data_availability import check_data_availability
-from tools.paper import find_definition_text
+from tools.paper import find_definition_text, find_timing_text
 from tools.definition import check_definition
+from tools.timing import check_timing
 
 PLAN_PROMPT = """Turn a biological research question into an analysis plan.
 Answer with JSON only:
@@ -176,7 +185,8 @@ def _is_ambiguous(label):
             or "stable" in text or "mixed" in text)
 
 
-def collect_warnings(proposal, grouping, treatment, availability=None, definition=None):
+def collect_warnings(proposal, grouping, treatment, availability=None, definition=None,
+                     timing=None):
     """Everything the user should double-check, in one list.
 
     Code rules decide most warnings; the LLM may add its own uncertainties,
@@ -259,6 +269,10 @@ def collect_warnings(proposal, grouping, treatment, availability=None, definitio
         elif not definition.get("usable"):
             warnings.append("the paper's group definition was not found or could not be "
                             "verified - grouping is the agent's own proposal")
+
+    # Timing: wrong time points in the groups, unverified evidence, interpreted time point
+    for w in (timing or {}).get("warnings") or []:
+        warnings.append(f"timing: {w}")
     return warnings
 
 def apply_study_definition(question, accession, samples, proposal, grouping, model):
@@ -360,7 +374,18 @@ def check_answerability(question, candidates=None, model=DEFAULT_MODEL):
                             "reason": f"different treatment: {treatment['dataset_treatment']}"})
             continue
 
-        # 2c. Can it actually be run? Raw reads in SRA, or processed counts on GEO
+        # 2c. Were the samples taken at the time point the question asks about?
+        #     (after grouping, so the chosen groups can be checked too)
+        timing = check_timing(question, summary, metadata["samples"],
+                              groups=grouping["groups"], model=model,
+                              paper_info=find_timing_text(accession))
+        if not timing["passed"]:
+            checked.append({"accession": accession, "passed": False,
+                            "attempts": attempt,
+                            "reason": f"wrong time point: {timing.get('reason')}"})
+            continue
+
+        # 2d. Can it actually be run? Raw reads in SRA, or processed counts on GEO
         availability = check_data_availability(accession)
         if availability["route"] == "none":
             checked.append({"accession": accession, "passed": False,
@@ -395,7 +420,11 @@ def check_answerability(question, candidates=None, model=DEFAULT_MODEL):
                 "treatment_check": treatment,
                 "data_availability": availability,
                 "study_definition": definition,
-                "warnings": collect_warnings(proposal, grouping, treatment, availability, definition),
+                "timing": timing,
+                "confirm_questions": ([timing["confirm_question"]]
+                                      if timing.get("needs_confirmation") else []),
+                "warnings": collect_warnings(proposal, grouping, treatment, availability,
+                                             definition, timing),
                 "search": search_log,
                 "missing": None}
 

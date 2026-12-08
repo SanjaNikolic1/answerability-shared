@@ -1,15 +1,18 @@
 """
-The agreed output format of the answerability check (matches answerability v10).
+The agreed output format of the answerability check (matches answerability v11).
 
 This file is the interface between the two theses: the check produces
 results in this shape, and the protocol-generation part reads them.
-Change it only together.
 
 Changes since v5 (all backward compatible - only additions and one widened type):
   - Plan: new fields disease, treatment, search_terms
   - patient_counts: a group's count can be None (= unknown, no patient IDs)
   - new result fields: groups, samples_with_missing_patient_id, treatment_check,
     data_availability, study_definition, warnings, search
+Changes in v11 (backward compatible - only additions):
+  - new result field timing: does the sampling time point match the question?
+  - new result field confirm_questions: questions the user should answer before
+    the result is used (e.g. "I read your question as ... Is that right?")
 
 Usage:
     from schemas import load_result
@@ -89,6 +92,37 @@ class StudyDefinition(BaseModel):
     comparison: str | None = None
 
 
+class TimingCheck(BaseModel):
+    """Does the time point of the samples match the question? (v11)
+
+    question_timepoint: what the question asks for ("before", "during", "after", "any").
+    timepoint_source:   "explicit" (standard time word in the question, may reject a
+                        dataset) or "interpreted" (never rejects; asks the user instead).
+    Either a sample field was checked (timing_field + matching_values) or a quote from
+    GEO or the paper was used (evidence + evidence_source).
+    """
+    model_config = ConfigDict(extra="allow")
+    checked: bool | None = None
+    passed: bool | None = None
+    question_timepoint: str | None = None
+    question_time_phrase: str | None = None
+    timepoint_source: Literal["explicit", "interpreted"] | None = None
+    timing_field: str | None = None
+    matching_values: list[str] | None = None
+    samples_matching: int | None = None
+    samples_wrong_timepoint: list[str] | None = None
+    match: str | None = None
+    evidence: str | None = None
+    evidence_found: bool | None = None
+    evidence_source: str | None = None
+    reason: str | None = None
+    needs_confirmation: bool | None = None
+    confirm_question: str | None = None
+    would_reject_reason: str | None = None
+    paper_pmid: str | int | None = None
+    warnings: list[str] = Field(default_factory=list)
+
+
 class AnswerabilityResult(BaseModel):
     """The full result of one answerability check."""
     model_config = ConfigDict(extra="allow")
@@ -106,6 +140,8 @@ class AnswerabilityResult(BaseModel):
     treatment_check: TreatmentCheck | None = None           # answerable only
     data_availability: DataAvailability | None = None       # answerable only
     study_definition: StudyDefinition | None = None         # answerable only
+    timing: TimingCheck | None = None                       # answerable only (v11)
+    confirm_questions: list[str] = Field(default_factory=list)  # answerable only (v11)
     warnings: list[str] = Field(default_factory=list)       # answerable only: points to double-check
     search: dict | None = None                              # search log, None if candidates were given
     missing: str | None = None                              # not_answerable: data needed; unclear: plan error

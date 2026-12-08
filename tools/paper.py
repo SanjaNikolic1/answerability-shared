@@ -1,6 +1,6 @@
 """Find the paper behind a GEO dataset and the sentences that define the groups.
 
-Why: Prof. Nahnsen (19 Nov): by default the agent should follow the study's
+By default the agent should follow the study's
 own definition (e.g. how SD is handled). GEO rarely states it; the paper does
 (Riaz et al.: "responders (CR/PR) compared with non-responders (PD)").
 
@@ -28,6 +28,14 @@ STRONG = ("recist", "cr/pr", "stable disease", "complete response", "partial res
 # Weak signal: response is mentioned at all (score 1)
 WEAK = ("respon",)
 METHODS_BONUS = 3
+
+# Signals for a sentence about WHEN samples were taken (used by tools/timing.py)
+TIMING_STRONG = ("biops", "baseline", "pre-treatment", "pretreatment", "on-treatment",
+                 "on treatment", "prior to", "before treatment", "before therapy",
+                 "during treatment", "during therapy", "after the start", "after initiation",
+                 "after start", "months after", "weeks after", "days after", "time point",
+                 "timepoint", "resected", "collected", "obtained")
+TIMING_WEAK = ("treat", "therap")
 END_OF_METHODS = re.compile(r"data availability|acknowledg|references|author contributions"
                             r"|competing interests|supplementary", re.I)
 
@@ -94,19 +102,21 @@ def _split_sentences(text):
     return [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z(‘'\"])", text) if len(s) > 20]
 
 
-def _score(sentence):
+def _score(sentence, strong=STRONG, weak=WEAK):
     low = sentence.lower()
-    return (2 * sum(k in low for k in STRONG)
-            + sum(k in low for k in WEAK))
+    return (2 * sum(k in low for k in strong)
+            + sum(k in low for k in weak))
 
 
-def relevant_sentences(text, methods="", max_sentences=30, min_score=3):
+def relevant_sentences(text, methods="", max_sentences=30, min_score=3,
+                       strong=STRONG, weak=WEAK):
     """The sentences most likely to define the groups, in reading order.
-    Methods sentences get a bonus, because definitions usually live there."""
+    Methods sentences get a bonus, because definitions usually live there.
+    strong/weak: other keyword lists for other questions (e.g. TIMING_STRONG)."""
     methods_set = set(_split_sentences(methods))
     scored = []
     for i, s in enumerate(_split_sentences(text)):
-        score = _score(s) + (METHODS_BONUS if s in methods_set else 0)
+        score = _score(s, strong, weak) + (METHODS_BONUS if s in methods_set else 0)
         if score >= min_score:
             scored.append((score, i, s))
     best = sorted(scored, key=lambda x: -x[0])[:max_sentences]
@@ -123,3 +133,16 @@ def find_definition_text(accession):
             "pmc_id": paper["pmc_id"], "n_characters": len(paper["text"]),
             "methods_found": bool(paper["methods"]),
             "sentences": relevant_sentences(paper["text"], paper["methods"])}
+
+
+def find_timing_text(accession):
+    """Like find_definition_text, but the sentences about WHEN samples were taken
+    (biopsy timing, baseline, on-treatment ...). Used by tools/timing.py."""
+    pmids = find_pubmed_ids(accession)
+    if not pmids:
+        return {"found": False, "reason": "GEO lists no linked publication"}
+    paper = get_paper_text(pmids[0])
+    return {"found": True, "pmid": pmids[0], "source": paper["source"],
+            "pmc_id": paper["pmc_id"], "methods_found": bool(paper["methods"]),
+            "sentences": relevant_sentences(paper["text"], paper["methods"],
+                                            strong=TIMING_STRONG, weak=TIMING_WEAK)}

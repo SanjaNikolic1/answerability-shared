@@ -122,7 +122,6 @@ The result is saved in `results/`. A run can take several minutes (LLM calls and
 ---
 
 ## 📜 Versions of the check
-
 | Version | Date | Change |
 | --- | --- | --- |
 | v5 | 2026-10-28 | First shared copy: plan, unclear check, dataset checks, grouping with self-correction, pairing |
@@ -131,6 +130,7 @@ The result is saved in `results/`. A run can take several minutes (LLM calls and
 | v8 | – | `patient_counts` is `null` when samples have no patient IDs (instead of guessing) |
 | v9 | – | Treatment check (`treatment_check`); plan gets `treatment` |
 | v10 | 2026-11-24 | `warnings` list; data availability check (`data_availability`); paper's group definition (`study_definition`); schema updated (only new fields, `patient_counts` may be `null`) |
+| v11 | 2026-12-08 | Timing check: were the samples taken at the time the question asks for (before / during / after treatment)? New fields `timing` and `confirm_questions` (questions the user should answer before using the result). Schema updated (only new fields) |
 
 v7–v9 were not shared separately; v10 contains all of them.
-Note: the `VERSION` file in the v6 tag wrongly said `v5`.
+Note: the `VERSION` file said `v5` until v11 by mistake; it is correct from v11 on.
